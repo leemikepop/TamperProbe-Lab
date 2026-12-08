@@ -16,7 +16,7 @@
 3. **多重原生系統呼叫驗證**：
    - 首先透過 `fstatat` 取得基礎狀態。
    - 若狀態異常（不為 `NOT_FOUND` 或與規範路徑不同），啟動交叉確認（Corroboration）：
-     - `probeAccess`：呼叫 `faccessat2`（若為 `ENOSYS` 則 fallback 至 `faccessat`）。
+     - `probeAccess`：呼叫 `faccessat(..., F_OK)`。刻意不用 `faccessat2`：Android 13 以前的 app seccomp 過濾器會以 SIGSYS 直接終止行程（不回 `ENOSYS`），且 app 行程 ruid == euid，`AT_EACCESS` 不影響結果。
      - `probeOpen`：呼叫 `openat(..., O_PATH | O_DIRECTORY | O_CLOEXEC)`。
      - `probeList`：呼叫 `openat(..., O_RDONLY | O_DIRECTORY)` 搭配 `getdents64` 嘗試讀取目錄項目。
 

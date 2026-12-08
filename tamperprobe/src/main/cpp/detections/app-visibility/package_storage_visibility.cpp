@@ -94,19 +94,12 @@ StorageProbeOutcome probeStat(const std::string& path) {
 }
 
 StorageProbeOutcome probeAccess(const std::string& path) {
+    // Not faccessat2: the app seccomp filter on Android 13 and earlier traps it with
+    // SIGSYS (killing the process) instead of returning ENOSYS, so no fallback can run.
+    // In an app process ruid == euid, so AT_EACCESS would not change the answer anyway.
     errno = 0;
-#ifdef __NR_faccessat2
-    int result = static_cast<int>(syscall(__NR_faccessat2, AT_FDCWD, path.c_str(), F_OK, AT_EACCESS));
-    int errorCode = errno;
-    if (result < 0 && errorCode == ENOSYS) {
-        errno = 0;
-        result = static_cast<int>(syscall(__NR_faccessat, AT_FDCWD, path.c_str(), F_OK));
-        errorCode = errno;
-    }
-#else
     const int result = static_cast<int>(syscall(__NR_faccessat, AT_FDCWD, path.c_str(), F_OK));
     const int errorCode = errno;
-#endif
     return outcomeFromResult(result, errorCode);
 }
 
